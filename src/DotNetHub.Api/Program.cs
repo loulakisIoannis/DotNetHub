@@ -1,6 +1,25 @@
+using DotNetHub.Api.Providers.GitHub;
+using DotNetHub.Api.Providers.NuGet;
+using DotNetHub.Api.Providers.StackExchange;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+
+builder.Services.AddOptions<NuGetOptions>()
+    .BindConfiguration(NuGetOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<GitHubOptions>()
+    .BindConfiguration(GitHubOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddOptions<StackExchangeOptions>()
+    .BindConfiguration(StackExchangeOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 
 var app = builder.Build();
 
