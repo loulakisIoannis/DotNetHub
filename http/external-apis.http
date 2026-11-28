@@ -1,0 +1,50 @@
+# Raw requests to the upstream APIs, used to check response shapes before writing the clients.
+# No keys needed. Limits without keys: GitHub search 10 req/min, Stack Exchange 300 req/day.
+
+### NuGet - service index
+# Two SearchQueryService endpoints: usnc (primary, used below) and ussc (secondary).
+GET https://api.nuget.org/v3/index.json
+Accept: application/json
+
+### NuGet - search
+# authors/tags/owners are arrays. authors can be one comma-separated string, so don't split it.
+# No dates in search results (only in the registration endpoint = one extra call per package).
+GET https://azuresearch-usnc.nuget.org/query?q=redis&skip=0&take=3&prerelease=false&semVerLevel=2.0.0
+Accept: application/json
+
+### GitHub - search repositories, scoped to C#
+# '#' must be encoded as %23, otherwise the rest of the URL is a fragment and the
+# query silently becomes language:C.
+# updated_at also changes on non-code events (stars, description edits);
+# pushed_at changes only on a code push, so it is used as the last activity date.
+GET https://api.github.com/search/repositories?q=redis+language:C%23+archived:false&per_page=3
+Accept: application/vnd.github+json
+X-GitHub-Api-Version: 2022-11-28
+User-Agent: DotNetHub-Exploration
+
+### GitHub - same search without the C# scope
+# Top 3: redis/redis (C), redis/jedis (Java), redis/go-redis (Go). Not useful for .NET.
+GET https://api.github.com/search/repositories?q=redis&per_page=3
+Accept: application/vnd.github+json
+X-GitHub-Api-Version: 2022-11-28
+User-Agent: DotNetHub-Exploration
+
+### GitHub - rate limit status (free, doesn't count against the search limit)
+GET https://api.github.com/rate_limit
+Accept: application/vnd.github+json
+X-GitHub-Api-Version: 2022-11-28
+User-Agent: DotNetHub-Exploration
+
+### Stack Exchange - advanced search, tagged c#
+# Returns 403 without a User-Agent (Cloudflare).
+# Titles are HTML-encoded (&#39;) and dates are Unix seconds.
+# tagged works as AND, not OR as the docs say - use a single tag.
+GET https://api.stackexchange.com/2.3/search/advanced?q=redis&tagged=c%23&site=stackoverflow&sort=relevance&order=desc&pagesize=3
+Accept: application/json
+User-Agent: DotNetHub-Exploration
+
+### Stack Exchange - invalid parameter
+# 400 with { "error_id": 400, "error_name": "bad_parameter", "error_message": "sort" }.
+GET https://api.stackexchange.com/2.3/search/advanced?q=redis&site=stackoverflow&sort=not-a-sort
+Accept: application/json
+User-Agent: DotNetHub-Exploration
