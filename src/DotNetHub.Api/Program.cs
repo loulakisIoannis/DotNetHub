@@ -1,4 +1,5 @@
 using System.Net;
+using DotNetHub.Api.Aggregation;
 using DotNetHub.Api.Providers;
 using DotNetHub.Api.Providers.GitHub;
 using DotNetHub.Api.Providers.NuGet;
@@ -42,6 +43,8 @@ builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<GitHu
 
 builder.Services.AddHttpClient<StackExchangeProvider>();
 builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<StackExchangeProvider>());
+
+builder.Services.AddScoped<SearchAggregator>();
 
 var app = builder.Build();
 
