@@ -1,15 +1,16 @@
-using System.Net;
-using System.Text.Json.Serialization;
 using DotNetHub.Api.Aggregation;
 using DotNetHub.Api.Providers;
 using DotNetHub.Api.Providers.GitHub;
 using DotNetHub.Api.Providers.NuGet;
 using DotNetHub.Api.Providers.StackExchange;
+using System.Net;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 

@@ -50,7 +50,7 @@ public class SearchControllerTests
         // Assert: the 400 status is set by the running app's ProblemDetailsFactory, so it is checked end-to-end.
         var objectResult = Assert.IsAssignableFrom<ObjectResult>(result.Result);
         var problem = Assert.IsType<ValidationProblemDetails>(objectResult.Value);
-        var message = Assert.Single(problem.Errors["Sources"]);
+        var message = Assert.Single(problem.Errors["sources"]);
         Assert.Contains("githbu", message);
         Assert.Contains("NuGet, GitHub", message);
         Assert.Equal(0, nuget.CallCount);

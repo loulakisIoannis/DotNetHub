@@ -23,7 +23,7 @@ public sealed class SearchController : ControllerBase
         var sourcesError = ValidateSources(request.Sources);
         if (sourcesError is not null)
         {
-            ModelState.AddModelError(nameof(SearchRequest.Sources), sourcesError);
+            ModelState.AddModelError("sources", sourcesError);
             return ValidationProblem();
         }
 
