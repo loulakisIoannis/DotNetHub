@@ -1,3 +1,4 @@
+using System.Net;
 using DotNetHub.Api.Providers;
 using DotNetHub.Api.Providers.GitHub;
 using DotNetHub.Api.Providers.NuGet;
@@ -25,13 +26,22 @@ builder.Services.AddOptions<StackExchangeOptions>()
 const string UserAgent = "DotNetHub/1.0";
 
 builder.Services.ConfigureHttpClientDefaults(http =>
-    http.ConfigureHttpClient(client => client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent)));
+{
+    http.ConfigureHttpClient(client => client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent));
+    http.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AutomaticDecompression = DecompressionMethods.All,
+    });
+});
 
 builder.Services.AddHttpClient<NuGetProvider>();
 builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<NuGetProvider>());
 
 builder.Services.AddHttpClient<GitHubProvider>();
 builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<GitHubProvider>());
+
+builder.Services.AddHttpClient<StackExchangeProvider>();
+builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<StackExchangeProvider>());
 
 var app = builder.Build();
 
