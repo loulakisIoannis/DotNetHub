@@ -72,7 +72,7 @@ public sealed class GitHubProvider : ISearchProvider
             Url = repository.HtmlUrl,
             Author = repository.Owner?.Login,
             LastActivityAt = repository.PushedAt,
-            Popularity = new Popularity("stars", repository.StargazersCount),
+            Popularity = new Popularity { Metric = "stars", Value = repository.StargazersCount },
             Tags = repository.Topics ?? Array.Empty<string>(),
         };
     }

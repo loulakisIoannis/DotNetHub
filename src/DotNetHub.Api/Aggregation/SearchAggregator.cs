@@ -33,7 +33,12 @@ public sealed class SearchAggregator
         try
         {
             var items = await provider.SearchAsync(query, cancellationToken);
-            return new SourceResult(provider.Name, SourceStatus.Success, items);
+            return new SourceResult
+            {
+                Source = provider.Name,
+                Status = SourceStatus.Success,
+                Items = items,
+            };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -42,7 +47,12 @@ public sealed class SearchAggregator
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Source {Source} failed for query {Query}", provider.Name, query);
-            return new SourceResult(provider.Name, SourceStatus.Failed, Array.Empty<SearchItem>());
+            return new SourceResult
+            {
+                Source = provider.Name,
+                Status = SourceStatus.Failed,
+                Items = Array.Empty<SearchItem>(),
+            };
         }
     }
 }

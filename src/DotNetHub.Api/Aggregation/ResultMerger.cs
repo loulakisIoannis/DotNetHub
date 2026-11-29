@@ -34,7 +34,11 @@ public static class ResultMerger
         var itemsToSkip = (page - 1) * pageSize;
         var pageItems = all.Skip(itemsToSkip).Take(pageSize).ToList();
 
-        return new MergedResults(pageItems, all.Count);
+        return new MergedResults
+        {
+            Items = pageItems,
+            TotalCount = all.Count,
+        };
     }
 
     // No since = keep everything; with since, undated items are dropped.

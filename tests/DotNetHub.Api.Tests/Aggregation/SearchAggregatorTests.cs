@@ -165,6 +165,6 @@ public class SearchAggregatorTests
             Rank = rank,
             Title = $"{source} item {rank}",
             Url = $"https://example.test/{source}/{rank}",
-            Popularity = new Popularity("stars", 1),
+            Popularity = new Popularity { Metric = "stars", Value = 1 },
         };
 }

@@ -55,7 +55,7 @@ public sealed class NuGetProvider : ISearchProvider
             Description = string.IsNullOrWhiteSpace(package.Description) ? null : package.Description,
             Url = $"https://www.nuget.org/packages/{Uri.EscapeDataString(package.Id)}",
             Author = author,
-            Popularity = new Popularity("downloads", package.TotalDownloads),
+            Popularity = new Popularity { Metric = "downloads", Value = package.TotalDownloads },
             Tags = package.Tags ?? Array.Empty<string>(),
         };
     }

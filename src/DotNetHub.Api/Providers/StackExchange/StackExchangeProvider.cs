@@ -62,7 +62,7 @@ public sealed class StackExchangeProvider : ISearchProvider
             Url = question.Link,
             Author = WebUtility.HtmlDecode(question.Owner?.DisplayName),
             LastActivityAt = DateTimeOffset.FromUnixTimeSeconds(question.LastActivityDate),
-            Popularity = new Popularity("votes", question.Score),
+            Popularity = new Popularity { Metric = "votes", Value = question.Score },
             Tags = question.Tags ?? Array.Empty<string>(),
         };
     }

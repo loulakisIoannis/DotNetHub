@@ -25,7 +25,10 @@ public class SearchControllerTests
         Assert.Equal(2, response.TotalCount);
         Assert.Equal(["NuGet item 1", "NuGet item 2"], response.Items.Select(i => i.Title));
         Assert.Equal(
-            [new SourceSummary("NuGet", SourceStatus.Success, 2), new SourceSummary("GitHub", SourceStatus.Failed, 0)],
+            [
+                new SourceSummary { Name = "NuGet", Status = SourceStatus.Success, ItemCount = 2 },
+                new SourceSummary { Name = "GitHub", Status = SourceStatus.Failed, ItemCount = 0 },
+            ],
             response.Sources);
     }
 
@@ -115,7 +118,7 @@ public class SearchControllerTests
             Title = $"{source} item {rank}",
             Url = $"https://example.test/{source}/{rank}",
             LastActivityAt = lastActivity,
-            Popularity = new Popularity("stars", 1),
+            Popularity = new Popularity { Metric = "stars", Value = 1 },
         };
     }
 }

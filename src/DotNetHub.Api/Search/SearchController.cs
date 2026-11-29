@@ -26,9 +26,23 @@ public sealed class SearchController : ControllerBase
 
         var results = await _aggregator.SearchAsync(request.Query.Trim(), request.Sources, cancellationToken);
         var merged = ResultMerger.Merge(results, ToMidnightUtc(request.Since), request.Sort, request.Page, request.PageSize);
-        var summaries = results.Select(result => new SourceSummary(result.Source, result.Status, result.Items.Count)).ToList();
+        var summaries = results
+            .Select(result => new SourceSummary
+            {
+                Name = result.Source,
+                Status = result.Status,
+                ItemCount = result.Items.Count,
+            })
+            .ToList();
 
-        return new SearchResponse(request.Page, request.PageSize, merged.TotalCount, summaries, merged.Items);
+        return new SearchResponse
+        {
+            Page = request.Page,
+            PageSize = request.PageSize,
+            TotalCount = merged.TotalCount,
+            Sources = summaries,
+            Items = merged.Items,
+        };
     }
 
     private string? ValidateSources(string[]? sources)

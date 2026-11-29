@@ -2,5 +2,12 @@ using DotNetHub.Api.Aggregation;
 
 namespace DotNetHub.Api.Search;
 
-// ItemCount is what the source returned, before the since filter and paging.
-public sealed record SourceSummary(string Name, SourceStatus Status, int ItemCount);
+public sealed record SourceSummary
+{
+    public required string Name { get; init; }
+
+    public required SourceStatus Status { get; init; }
+
+    // What the source returned, before the since filter and paging.
+    public required int ItemCount { get; init; }
+}

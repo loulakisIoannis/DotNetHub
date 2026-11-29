@@ -115,7 +115,7 @@ public class ResultMergerTests
         SourceResult[] results =
         [
             Success("NuGet", Items("NuGet", 3)),
-            new("GitHub", SourceStatus.Failed, []),
+            new SourceResult { Source = "GitHub", Status = SourceStatus.Failed, Items = [] },
             Success("StackOverflow", Item("StackOverflow", 1)),
         ];
 
@@ -137,7 +137,7 @@ public class ResultMergerTests
     }
 
     private static SourceResult Success(string source, params SearchItem[] items) =>
-        new(source, SourceStatus.Success, items);
+        new SourceResult { Source = source, Status = SourceStatus.Success, Items = items };
 
     private static SearchItem[] Items(string source, int count) =>
         Enumerable.Range(1, count).Select(rank => Item(source, rank)).ToArray();
@@ -150,7 +150,7 @@ public class ResultMergerTests
             Title = $"{source} item {rank}",
             Url = $"https://example.test/{source}/{rank}",
             LastActivityAt = lastActivity,
-            Popularity = new Popularity("stars", popularity),
+            Popularity = new Popularity { Metric = "stars", Value = popularity },
         };
 
     private static DateTimeOffset Day(int day) => new(2025, 1, day, 0, 0, 0, TimeSpan.Zero);
