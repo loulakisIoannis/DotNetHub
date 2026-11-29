@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
 
 const string UserAgent = "DotNetHub/1.0";
 
@@ -30,6 +31,8 @@ builder.Services.AddSearchProvider<StackExchangeProvider, StackExchangeOptions>(
 builder.Services.AddScoped<SearchAggregator>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
