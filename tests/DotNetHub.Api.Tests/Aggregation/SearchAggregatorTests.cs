@@ -12,8 +12,8 @@ public class SearchAggregatorTests
     {
         // Arrange
         var aggregator = CreateAggregator(
-            Returns("NuGet", Item("NuGet", 1), Item("NuGet", 2)),
-            Returns("GitHub", Item("GitHub", 1)));
+            FakeSearchProvider.Returning("NuGet", Item("NuGet", 1), Item("NuGet", 2)),
+            FakeSearchProvider.Returning("GitHub", Item("GitHub", 1)));
 
         // Act
         var results = await aggregator.SearchAsync("redis", sources: null, CancellationToken.None);
@@ -41,21 +41,29 @@ public class SearchAggregatorTests
     public async Task SearchAsync_ProviderThrows_MarksItFailedAndKeepsOthers(bool throwsSynchronously)
     {
         // Arrange
-        var failing = new FakeSearchProvider("GitHub", _ => throwsSynchronously
-            ? throw new HttpRequestException("boom")
-            : Task.FromException<IReadOnlyList<SearchItem>>(new HttpRequestException("boom")));
+        var exception = new HttpRequestException("boom");
+        FakeSearchProvider failing;
+        if (throwsSynchronously)
+        {
+            failing = FakeSearchProvider.Throwing("GitHub", exception);
+        }
+        else
+        {
+            failing = FakeSearchProvider.Failing("GitHub", exception);
+        }
+
         var aggregator = CreateAggregator(
-            Returns("NuGet", Item("NuGet", 1)),
+            FakeSearchProvider.Returning("NuGet", Item("NuGet", 1)),
             failing,
-            Returns("StackOverflow", Item("StackOverflow", 1)));
+            FakeSearchProvider.Returning("StackOverflow", Item("StackOverflow", 1)));
 
         // Act
         var results = await aggregator.SearchAsync("redis", sources: null, CancellationToken.None);
 
         // Assert
         Assert.Equal(
-            [SourceStatus.Success, SourceStatus.Failed, SourceStatus.Success],
-            results.Select(r => r.Status));
+            new[] { SourceStatus.Success, SourceStatus.Failed, SourceStatus.Success },
+            results.Select(result => result.Status));
         Assert.Empty(results[1].Items);
     }
 
@@ -63,7 +71,7 @@ public class SearchAggregatorTests
     public async Task SearchAsync_EmptyResult_IsSuccessNotFailure()
     {
         // Arrange
-        var aggregator = CreateAggregator(Returns("NuGet"));
+        var aggregator = CreateAggregator(FakeSearchProvider.Returning("NuGet"));
 
         // Act
         var results = await aggregator.SearchAsync("nothing-matches", sources: null, CancellationToken.None);
@@ -78,9 +86,7 @@ public class SearchAggregatorTests
     public async Task SearchAsync_ProviderTimesOut_MarksItFailed()
     {
         // Arrange: an HttpClient timeout surfaces as TaskCanceledException while the caller's token is not cancelled.
-        var timingOut = new FakeSearchProvider("GitHub", _ =>
-            Task.FromException<IReadOnlyList<SearchItem>>(new TaskCanceledException("timeout")));
-        var aggregator = CreateAggregator(timingOut);
+        var aggregator = CreateAggregator(FakeSearchProvider.Failing("GitHub", new TaskCanceledException("timeout")));
 
         // Act
         var results = await aggregator.SearchAsync("redis", sources: null, CancellationToken.None);
@@ -95,12 +101,9 @@ public class SearchAggregatorTests
         // Arrange
         using var cts = new CancellationTokenSource();
         cts.Cancel();
-        var waiting = new FakeSearchProvider("NuGet", async cancellationToken =>
-        {
-            await Task.Delay(Timeout.Infinite, cancellationToken);
-            return [];
-        });
-        var aggregator = CreateAggregator(waiting, Returns("GitHub", Item("GitHub", 1)));
+        var aggregator = CreateAggregator(
+            FakeSearchProvider.WaitingForCancellation("NuGet"),
+            FakeSearchProvider.Returning("GitHub", Item("GitHub", 1)));
 
         // Act + Assert
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
@@ -111,13 +114,13 @@ public class SearchAggregatorTests
     public async Task SearchAsync_SourcesFilter_CallsOnlySelectedProvidersIgnoringCase()
     {
         // Arrange
-        var nuget = Returns("NuGet", Item("NuGet", 1));
-        var github = Returns("GitHub", Item("GitHub", 1));
-        var stackOverflow = Returns("StackOverflow", Item("StackOverflow", 1));
+        var nuget = FakeSearchProvider.Returning("NuGet", Item("NuGet", 1));
+        var github = FakeSearchProvider.Returning("GitHub", Item("GitHub", 1));
+        var stackOverflow = FakeSearchProvider.Returning("StackOverflow", Item("StackOverflow", 1));
         var aggregator = CreateAggregator(nuget, github, stackOverflow);
 
         // Act
-        var results = await aggregator.SearchAsync("redis", ["github"], CancellationToken.None);
+        var results = await aggregator.SearchAsync("redis", new[] { "github" }, CancellationToken.None);
 
         // Assert
         Assert.Equal("GitHub", Assert.Single(results).Source);
@@ -131,16 +134,18 @@ public class SearchAggregatorTests
     {
         // Arrange: A can only finish after B has started. If the calls ran one after
         // another, A would wait for B forever; the time limit turns that into a failure.
+        // Custom behaviour: the two providers must coordinate, which no factory method covers.
         var bStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var a = new FakeSearchProvider("A", async _ =>
+        var a = new FakeSearchProvider("A", async cancellationToken =>
         {
             await bStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            return [Item("A", 1)];
+            return new[] { Item("A", 1) };
         });
-        var b = new FakeSearchProvider("B", _ =>
+        var b = new FakeSearchProvider("B", cancellationToken =>
         {
             bStarted.SetResult();
-            return Task.FromResult<IReadOnlyList<SearchItem>>([Item("B", 1)]);
+            IReadOnlyList<SearchItem> result = new[] { Item("B", 1) };
+            return Task.FromResult(result);
         });
         var aggregator = CreateAggregator(a, b);
 
@@ -148,18 +153,18 @@ public class SearchAggregatorTests
         var results = await aggregator.SearchAsync("redis", sources: null, CancellationToken.None);
 
         // Assert: both succeeded, and order follows registration even though B finished first.
-        Assert.Equal(["A", "B"], results.Select(r => r.Source));
-        Assert.All(results, r => Assert.Equal(SourceStatus.Success, r.Status));
+        Assert.Equal(new[] { "A", "B" }, results.Select(result => result.Source));
+        Assert.All(results, result => Assert.Equal(SourceStatus.Success, result.Status));
     }
 
-    private static SearchAggregator CreateAggregator(params ISearchProvider[] providers) =>
-        new(providers, NullLogger<SearchAggregator>.Instance);
+    private static SearchAggregator CreateAggregator(params ISearchProvider[] providers)
+    {
+        return new SearchAggregator(providers, NullLogger<SearchAggregator>.Instance);
+    }
 
-    private static FakeSearchProvider Returns(string name, params SearchItem[] items) =>
-        new(name, _ => Task.FromResult<IReadOnlyList<SearchItem>>(items));
-
-    private static SearchItem Item(string source, int rank) =>
-        new()
+    private static SearchItem Item(string source, int rank)
+    {
+        return new SearchItem
         {
             Source = source,
             Rank = rank,
@@ -167,4 +172,5 @@ public class SearchAggregatorTests
             Url = $"https://example.test/{source}/{rank}",
             Popularity = new Popularity { Metric = "stars", Value = 1 },
         };
+    }
 }

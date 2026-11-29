@@ -52,7 +52,7 @@ public class NuGetProviderTests
         Assert.Null(first.LastActivityAt);
         Assert.Equal("downloads", first.Popularity.Metric);
         Assert.Equal(5_000_000_000, first.Popularity.Value); // above int.MaxValue
-        Assert.Equal(["redis", "cache"], first.Tags);
+        Assert.Equal(new[] { "redis", "cache" }, first.Tags);
 
         var second = items[1];
         Assert.Equal(2, second.Rank);
@@ -103,12 +103,14 @@ public class NuGetProviderTests
             () => provider.SearchAsync("redis", CancellationToken.None));
     }
 
-    private static NuGetProvider CreateProvider(FakeHttpMessageHandler handler) =>
-        new(
-            new HttpClient(handler),
-            Options.Create(new NuGetOptions
-            {
-                SearchUrl = SearchUrl,
-                FetchSize = 20,
-            }));
+    private static NuGetProvider CreateProvider(FakeHttpMessageHandler handler)
+    {
+        var httpClient = new HttpClient(handler);
+        var options = Options.Create(new NuGetOptions
+        {
+            SearchUrl = SearchUrl,
+            FetchSize = 20,
+        });
+        return new NuGetProvider(httpClient, options);
+    }
 }

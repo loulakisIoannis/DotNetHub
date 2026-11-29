@@ -9,18 +9,18 @@ public class ResultMergerTests
     public void Merge_Relevance_InterleavesByRankInSourceOrder()
     {
         // Arrange
-        SourceResult[] results =
-        [
+        var results = new[]
+        {
             Success("NuGet", Item("NuGet", 1), Item("NuGet", 2)),
             Success("GitHub", Item("GitHub", 1), Item("GitHub", 2)),
             Success("StackOverflow", Item("StackOverflow", 1)),
-        ];
+        };
 
         // Act
         var merged = ResultMerger.Merge(results, since: null, SearchSort.Relevance, page: 1, pageSize: 20);
 
         // Assert
-        Assert.Equal(["NuGet1", "GitHub1", "StackOverflow1", "NuGet2", "GitHub2"], Keys(merged));
+        Assert.Equal(new[] { "NuGet1", "GitHub1", "StackOverflow1", "NuGet2", "GitHub2" }, Keys(merged));
         Assert.Equal(5, merged.TotalCount);
     }
 
@@ -28,55 +28,55 @@ public class ResultMergerTests
     public void Merge_Popularity_SortsEachSourceByItsOwnMetricThenInterleaves()
     {
         // Arrange: NuGet values are far larger, yet GitHub still gets every second slot.
-        SourceResult[] results =
-        [
+        var results = new[]
+        {
             Success("NuGet", Item("NuGet", 1, popularity: 1_000), Item("NuGet", 2, popularity: 5_000_000)),
             Success("GitHub", Item("GitHub", 1, popularity: 5), Item("GitHub", 2, popularity: 7)),
-        ];
+        };
 
         // Act
         var merged = ResultMerger.Merge(results, since: null, SearchSort.Popularity, page: 1, pageSize: 20);
 
         // Assert
-        Assert.Equal(["NuGet2", "GitHub2", "NuGet1", "GitHub1"], Keys(merged));
+        Assert.Equal(new[] { "NuGet2", "GitHub2", "NuGet1", "GitHub1" }, Keys(merged));
     }
 
     [Fact]
     public void Merge_Newest_OrdersByDateAndPutsUndatedLastByRank()
     {
         // Arrange
-        SourceResult[] results =
-        [
+        var results = new[]
+        {
             Success("NuGet", Item("NuGet", 1), Item("NuGet", 2)),
             Success("GitHub", Item("GitHub", 1, lastActivity: Day(1)), Item("GitHub", 2, lastActivity: Day(3))),
             Success("StackOverflow", Item("StackOverflow", 1, lastActivity: Day(2))),
-        ];
+        };
 
         // Act
         var merged = ResultMerger.Merge(results, since: null, SearchSort.Newest, page: 1, pageSize: 20);
 
         // Assert
-        Assert.Equal(["GitHub2", "StackOverflow1", "GitHub1", "NuGet1", "NuGet2"], Keys(merged));
+        Assert.Equal(new[] { "GitHub2", "StackOverflow1", "GitHub1", "NuGet1", "NuGet2" }, Keys(merged));
     }
 
     [Fact]
     public void Merge_Since_KeepsOnlyItemsOnOrAfterTheDateAndDropsUndated()
     {
         // Arrange
-        SourceResult[] results =
-        [
+        var results = new[]
+        {
             Success("NuGet", Item("NuGet", 1)),
             Success("GitHub",
                 Item("GitHub", 1, lastActivity: Day(1)),
                 Item("GitHub", 2, lastActivity: Day(3)),
                 Item("GitHub", 3, lastActivity: Day(5))),
-        ];
+        };
 
         // Act
         var merged = ResultMerger.Merge(results, since: Day(3), SearchSort.Relevance, page: 1, pageSize: 20);
 
         // Assert: the boundary day is included.
-        Assert.Equal(["GitHub2", "GitHub3"], Keys(merged));
+        Assert.Equal(new[] { "GitHub2", "GitHub3" }, Keys(merged));
         Assert.Equal(2, merged.TotalCount);
     }
 
@@ -84,13 +84,13 @@ public class ResultMergerTests
     public void Merge_SecondPage_ReturnsThatSliceAndTotalOfAllItems()
     {
         // Arrange
-        SourceResult[] results = [Success("NuGet", Items("NuGet", 5))];
+        var results = new[] { Success("NuGet", Items("NuGet", 5)) };
 
         // Act
         var merged = ResultMerger.Merge(results, since: null, SearchSort.Relevance, page: 2, pageSize: 2);
 
         // Assert
-        Assert.Equal(["NuGet3", "NuGet4"], Keys(merged));
+        Assert.Equal(new[] { "NuGet3", "NuGet4" }, Keys(merged));
         Assert.Equal(5, merged.TotalCount);
     }
 
@@ -98,7 +98,7 @@ public class ResultMergerTests
     public void Merge_PageBeyondTheEnd_ReturnsEmptyPageWithTotal()
     {
         // Arrange
-        SourceResult[] results = [Success("NuGet", Items("NuGet", 5))];
+        var results = new[] { Success("NuGet", Items("NuGet", 5)) };
 
         // Act
         var merged = ResultMerger.Merge(results, since: null, SearchSort.Relevance, page: 4, pageSize: 2);
@@ -112,18 +112,18 @@ public class ResultMergerTests
     public void Merge_FailedSourceAndUnevenLengths_InterleaveTheRest()
     {
         // Arrange
-        SourceResult[] results =
-        [
+        var results = new[]
+        {
             Success("NuGet", Items("NuGet", 3)),
-            new SourceResult { Source = "GitHub", Status = SourceStatus.Failed, Items = [] },
+            Failed("GitHub"),
             Success("StackOverflow", Item("StackOverflow", 1)),
-        ];
+        };
 
         // Act
         var merged = ResultMerger.Merge(results, since: null, SearchSort.Relevance, page: 1, pageSize: 20);
 
         // Assert
-        Assert.Equal(["NuGet1", "StackOverflow1", "NuGet2", "NuGet3"], Keys(merged));
+        Assert.Equal(new[] { "NuGet1", "StackOverflow1", "NuGet2", "NuGet3" }, Keys(merged));
     }
 
     [Theory]
@@ -133,17 +133,27 @@ public class ResultMergerTests
     {
         // Act + Assert
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => ResultMerger.Merge([], since: null, SearchSort.Relevance, page, pageSize));
+            () => ResultMerger.Merge(Array.Empty<SourceResult>(), since: null, SearchSort.Relevance, page, pageSize));
     }
 
-    private static SourceResult Success(string source, params SearchItem[] items) =>
-        new SourceResult { Source = source, Status = SourceStatus.Success, Items = items };
+    private static SourceResult Success(string source, params SearchItem[] items)
+    {
+        return new SourceResult { Source = source, Status = SourceStatus.Success, Items = items };
+    }
 
-    private static SearchItem[] Items(string source, int count) =>
-        Enumerable.Range(1, count).Select(rank => Item(source, rank)).ToArray();
+    private static SourceResult Failed(string source)
+    {
+        return new SourceResult { Source = source, Status = SourceStatus.Failed, Items = Array.Empty<SearchItem>() };
+    }
 
-    private static SearchItem Item(string source, int rank, long popularity = 1, DateTimeOffset? lastActivity = null) =>
-        new()
+    private static SearchItem[] Items(string source, int count)
+    {
+        return Enumerable.Range(1, count).Select(rank => Item(source, rank)).ToArray();
+    }
+
+    private static SearchItem Item(string source, int rank, long popularity = 1, DateTimeOffset? lastActivity = null)
+    {
+        return new SearchItem
         {
             Source = source,
             Rank = rank,
@@ -152,9 +162,15 @@ public class ResultMergerTests
             LastActivityAt = lastActivity,
             Popularity = new Popularity { Metric = "stars", Value = popularity },
         };
+    }
 
-    private static DateTimeOffset Day(int day) => new(2025, 1, day, 0, 0, 0, TimeSpan.Zero);
+    private static DateTimeOffset Day(int day)
+    {
+        return new DateTimeOffset(2025, 1, day, 0, 0, 0, TimeSpan.Zero);
+    }
 
-    private static IEnumerable<string> Keys(MergedResults merged) =>
-        merged.Items.Select(i => $"{i.Source}{i.Rank}");
+    private static IEnumerable<string> Keys(MergedResults merged)
+    {
+        return merged.Items.Select(item => $"{item.Source}{item.Rank}");
+    }
 }

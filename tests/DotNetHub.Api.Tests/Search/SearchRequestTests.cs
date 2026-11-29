@@ -39,7 +39,7 @@ public class SearchRequestTests
 
         // Assert
         var error = Assert.Single(errors);
-        Assert.Equal([field], error.MemberNames);
+        Assert.Equal(new[] { field }, error.MemberNames);
     }
 
     [Theory]

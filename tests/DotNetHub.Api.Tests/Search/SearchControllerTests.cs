@@ -13,7 +13,9 @@ public class SearchControllerTests
     public async Task Search_OneSourceFails_ReturnsMergedItemsAndStatusPerSource()
     {
         // Arrange
-        var controller = CreateController(Returns("NuGet", Item("NuGet", 1), Item("NuGet", 2)), Fails("GitHub"));
+        var controller = CreateController(
+            FakeSearchProvider.Returning("NuGet", Item("NuGet", 1), Item("NuGet", 2)),
+            FakeSearchProvider.Throwing("GitHub", new HttpRequestException("boom")));
 
         // Act
         var result = await controller.Search(new SearchRequest { Query = "redis" }, CancellationToken.None);
@@ -23,12 +25,13 @@ public class SearchControllerTests
         Assert.Equal(1, response.Page);
         Assert.Equal(20, response.PageSize);
         Assert.Equal(2, response.TotalCount);
-        Assert.Equal(["NuGet item 1", "NuGet item 2"], response.Items.Select(i => i.Title));
+        Assert.Equal(new[] { "NuGet item 1", "NuGet item 2" }, response.Items.Select(item => item.Title));
         Assert.Equal(
-            [
+            new[]
+            {
                 new SourceSummary { Name = "NuGet", Status = SourceStatus.Success, ItemCount = 2 },
                 new SourceSummary { Name = "GitHub", Status = SourceStatus.Failed, ItemCount = 0 },
-            ],
+            },
             response.Sources);
     }
 
@@ -36,10 +39,10 @@ public class SearchControllerTests
     public async Task Search_UnknownSource_ReturnsValidationProblemAndCallsNoProvider()
     {
         // Arrange
-        var nuget = Returns("NuGet", Item("NuGet", 1));
-        var github = Returns("GitHub", Item("GitHub", 1));
+        var nuget = FakeSearchProvider.Returning("NuGet", Item("NuGet", 1));
+        var github = FakeSearchProvider.Returning("GitHub", Item("GitHub", 1));
         var controller = CreateController(nuget, github);
-        var request = new SearchRequest { Query = "redis", Sources = ["githbu"] };
+        var request = new SearchRequest { Query = "redis", Sources = new[] { "githbu" } };
 
         // Act
         var result = await controller.Search(request, CancellationToken.None);
@@ -58,10 +61,10 @@ public class SearchControllerTests
     public async Task Search_KnownSourceInAnyCase_CallsOnlyThatProvider()
     {
         // Arrange
-        var nuget = Returns("NuGet", Item("NuGet", 1));
-        var github = Returns("GitHub", Item("GitHub", 1));
+        var nuget = FakeSearchProvider.Returning("NuGet", Item("NuGet", 1));
+        var github = FakeSearchProvider.Returning("GitHub", Item("GitHub", 1));
         var controller = CreateController(nuget, github);
-        var request = new SearchRequest { Query = "redis", Sources = ["github"] };
+        var request = new SearchRequest { Query = "redis", Sources = new[] { "github" } };
 
         // Act
         var result = await controller.Search(request, CancellationToken.None);
@@ -77,7 +80,7 @@ public class SearchControllerTests
     public async Task Search_Since_MeansMidnightUtc()
     {
         // Arrange: one item one second before midnight UTC (dropped), one exactly at midnight UTC (kept).
-        var controller = CreateController(Returns(
+        var controller = CreateController(FakeSearchProvider.Returning(
             "GitHub",
             Item("GitHub", 1, lastActivity: new DateTimeOffset(2024, 12, 31, 23, 59, 59, TimeSpan.Zero)),
             Item("GitHub", 2, lastActivity: new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero))));
@@ -95,18 +98,6 @@ public class SearchControllerTests
     {
         var aggregator = new SearchAggregator(providers, NullLogger<SearchAggregator>.Instance);
         return new SearchController(aggregator);
-    }
-
-    // A fake provider that always returns the given items and ignores the cancellation token.
-    private static FakeSearchProvider Returns(string name, params SearchItem[] items)
-    {
-        IReadOnlyList<SearchItem> result = items;
-        return new FakeSearchProvider(name, cancellationToken => Task.FromResult(result));
-    }
-
-    private static FakeSearchProvider Fails(string name)
-    {
-        return new FakeSearchProvider(name, cancellationToken => throw new HttpRequestException("boom"));
     }
 
     private static SearchItem Item(string source, int rank, DateTimeOffset? lastActivity = null)

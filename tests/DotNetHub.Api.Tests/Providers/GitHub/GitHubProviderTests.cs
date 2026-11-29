@@ -58,7 +58,7 @@ public class GitHubProviderTests
         Assert.Equal(new DateTimeOffset(2026, 11, 20, 10, 15, 30, TimeSpan.Zero), first.LastActivityAt);
         Assert.Equal("stars", first.Popularity.Metric);
         Assert.Equal(6100, first.Popularity.Value);
-        Assert.Equal(["redis", "dotnet"], first.Tags);
+        Assert.Equal(new[] { "redis", "dotnet" }, first.Tags);
 
         var second = items[1];
         Assert.Equal(2, second.Rank);
@@ -94,7 +94,8 @@ public class GitHubProviderTests
         await provider.SearchAsync("redis", CancellationToken.None);
 
         // Assert
-        var headers = handler.LastRequest!.Headers;
+        Assert.NotNull(handler.LastRequest);
+        var headers = handler.LastRequest.Headers;
         Assert.Equal("Bearer", headers.Authorization?.Scheme);
         Assert.Equal("test-token", headers.Authorization?.Parameter);
         Assert.Equal("application/vnd.github+json", Assert.Single(headers.Accept).MediaType);
@@ -112,7 +113,8 @@ public class GitHubProviderTests
         await provider.SearchAsync("redis", CancellationToken.None);
 
         // Assert
-        Assert.Null(handler.LastRequest!.Headers.Authorization);
+        Assert.NotNull(handler.LastRequest);
+        Assert.Null(handler.LastRequest.Headers.Authorization);
     }
 
     [Fact]
@@ -139,15 +141,16 @@ public class GitHubProviderTests
             () => provider.SearchAsync("redis", CancellationToken.None));
     }
 
-    private static GitHubProvider CreateProvider(FakeHttpMessageHandler handler, string? token = null) =>
-        new(
-            new HttpClient(handler),
-            Options.Create(new GitHubOptions
-            {
-                BaseUrl = BaseUrl,
-                Token = token,
-                ScopeQualifier = "language:C# archived:false",
-                FetchSize = 20,
-            }),
-            NullLogger<GitHubProvider>.Instance);
+    private static GitHubProvider CreateProvider(FakeHttpMessageHandler handler, string? token = null)
+    {
+        var httpClient = new HttpClient(handler);
+        var options = Options.Create(new GitHubOptions
+        {
+            BaseUrl = BaseUrl,
+            Token = token,
+            ScopeQualifier = "language:C# archived:false",
+            FetchSize = 20,
+        });
+        return new GitHubProvider(httpClient, options, NullLogger<GitHubProvider>.Instance);
+    }
 }

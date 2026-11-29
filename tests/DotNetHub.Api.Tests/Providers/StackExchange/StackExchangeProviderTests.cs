@@ -54,7 +54,7 @@ public class StackExchangeProviderTests
         Assert.Equal(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero), first.LastActivityAt);
         Assert.Equal("votes", first.Popularity.Metric);
         Assert.Equal(-3, first.Popularity.Value);
-        Assert.Equal(["c#", "redis"], first.Tags);
+        Assert.Equal(new[] { "c#", "redis" }, first.Tags);
 
         var second = items[1];
         Assert.Equal(2, second.Rank);
@@ -119,15 +119,17 @@ public class StackExchangeProviderTests
             () => provider.SearchAsync("redis", CancellationToken.None));
     }
 
-    private static StackExchangeProvider CreateProvider(FakeHttpMessageHandler handler, string? key = null) =>
-        new(
-            new HttpClient(handler),
-            Options.Create(new StackExchangeOptions
-            {
-                BaseUrl = BaseUrl,
-                Key = key,
-                Site = "stackoverflow",
-                Tag = "c#",
-                FetchSize = 20,
-            }));
+    private static StackExchangeProvider CreateProvider(FakeHttpMessageHandler handler, string? key = null)
+    {
+        var httpClient = new HttpClient(handler);
+        var options = Options.Create(new StackExchangeOptions
+        {
+            BaseUrl = BaseUrl,
+            Key = key,
+            Site = "stackoverflow",
+            Tag = "c#",
+            FetchSize = 20,
+        });
+        return new StackExchangeProvider(httpClient, options);
+    }
 }
