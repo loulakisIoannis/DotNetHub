@@ -4,6 +4,8 @@ namespace DotNetHub.Api.Aggregation;
 
 public sealed class SearchAggregator(IEnumerable<ISearchProvider> providers, ILogger<SearchAggregator> logger)
 {
+    public IEnumerable<string> SourceNames => providers.Select(p => p.Name);
+
     // Null or empty sources = all providers. Results keep the provider registration order.
     public async Task<IReadOnlyList<SourceResult>> SearchAsync(string query, IReadOnlyCollection<string>? sources, CancellationToken cancellationToken)
     {
@@ -21,8 +23,6 @@ public sealed class SearchAggregator(IEnumerable<ISearchProvider> providers, ILo
             var items = await provider.SearchAsync(query, cancellationToken);
             return new SourceResult(provider.Name, SourceStatus.Success, items);
         }
-        // Only the caller's own cancellation propagates; a cancellation from elsewhere
-        // (e.g. an HttpClient timeout) is a failure of this source.
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;

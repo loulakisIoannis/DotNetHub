@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Serialization;
 using DotNetHub.Api.Aggregation;
 using DotNetHub.Api.Providers;
 using DotNetHub.Api.Providers.GitHub;
@@ -7,6 +8,8 @@ using DotNetHub.Api.Providers.StackExchange;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
 builder.Services.AddOptions<NuGetOptions>()
@@ -54,5 +57,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapControllers();
 
 app.Run();
