@@ -8,6 +8,7 @@ namespace DotNetHub.Api.Tests.Providers.NuGet;
 public class NuGetProviderTests
 {
     private const string SearchUrl = "https://nuget.test/query";
+    private const string EmptyResponse = """{ "totalHits": 0, "data": [] }""";
 
     [Fact]
     public async Task SearchAsync_ValidResponse_MapsFieldsAndRanks()
@@ -66,7 +67,7 @@ public class NuGetProviderTests
     public async Task SearchAsync_Query_EncodesQueryAndSendsFetchSize(string query, string encodedQuery)
     {
         // Arrange
-        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, """{ "data": [] }""");
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, EmptyResponse);
         var provider = CreateProvider(handler);
 
         // Act
@@ -82,7 +83,7 @@ public class NuGetProviderTests
     public async Task SearchAsync_EmptyData_ReturnsEmptyList()
     {
         // Arrange
-        var provider = CreateProvider(new FakeHttpMessageHandler(HttpStatusCode.OK, """{ "totalHits": 0, "data": [] }"""));
+        var provider = CreateProvider(new FakeHttpMessageHandler(HttpStatusCode.OK, EmptyResponse));
 
         // Act
         var items = await provider.SearchAsync("nothing-matches", CancellationToken.None);
@@ -103,5 +104,11 @@ public class NuGetProviderTests
     }
 
     private static NuGetProvider CreateProvider(FakeHttpMessageHandler handler) =>
-        new(new HttpClient(handler), Options.Create(new NuGetOptions { SearchUrl = SearchUrl, FetchSize = 20 }));
+        new(
+            new HttpClient(handler),
+            Options.Create(new NuGetOptions
+            {
+                SearchUrl = SearchUrl,
+                FetchSize = 20,
+            }));
 }
