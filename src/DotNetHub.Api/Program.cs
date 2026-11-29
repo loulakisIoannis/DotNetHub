@@ -30,6 +30,9 @@ builder.Services.ConfigureHttpClientDefaults(http =>
 builder.Services.AddHttpClient<NuGetProvider>();
 builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<NuGetProvider>());
 
+builder.Services.AddHttpClient<GitHubProvider>();
+builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<GitHubProvider>());
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
