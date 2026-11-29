@@ -5,8 +5,15 @@ namespace DotNetHub.Api.Search;
 
 [ApiController]
 [Route("api/search")]
-public sealed class SearchController(SearchAggregator aggregator) : ControllerBase
+public sealed class SearchController : ControllerBase
 {
+    private readonly SearchAggregator _aggregator;
+
+    public SearchController(SearchAggregator aggregator)
+    {
+        _aggregator = aggregator;
+    }
+
     [HttpGet]
     public async Task<ActionResult<SearchResponse>> Search([FromQuery] SearchRequest request, CancellationToken cancellationToken)
     {
@@ -17,25 +24,40 @@ public sealed class SearchController(SearchAggregator aggregator) : ControllerBa
             return ValidationProblem();
         }
 
-        var results = await aggregator.SearchAsync(request.Query.Trim(), request.Sources, cancellationToken);
+        var results = await _aggregator.SearchAsync(request.Query.Trim(), request.Sources, cancellationToken);
         var merged = ResultMerger.Merge(results, ToMidnightUtc(request.Since), request.Sort, request.Page, request.PageSize);
-        var summaries = results.Select(r => new SourceSummary(r.Source, r.Status, r.Items.Count)).ToList();
+        var summaries = results.Select(result => new SourceSummary(result.Source, result.Status, result.Items.Count)).ToList();
 
         return new SearchResponse(request.Page, request.PageSize, merged.TotalCount, summaries, merged.Items);
     }
 
     private string? ValidateSources(string[]? sources)
     {
-        var unknown = (sources ?? [])
-            .Where(s => !aggregator.SourceNames.Contains(s, StringComparer.OrdinalIgnoreCase))
+        if (sources is null)
+        {
+            return null;
+        }
+
+        var unknown = sources
+            .Where(source => !_aggregator.SourceNames.Contains(source, StringComparer.OrdinalIgnoreCase))
             .ToList();
 
-        return unknown.Count == 0
-            ? null
-            : $"Unknown source(s): {string.Join(", ", unknown)}. Valid sources: {string.Join(", ", aggregator.SourceNames)}.";
+        if (unknown.Count == 0)
+        {
+            return null;
+        }
+
+        return $"Unknown source(s): {string.Join(", ", unknown)}. Valid sources: {string.Join(", ", _aggregator.SourceNames)}.";
     }
 
     // A date-only filter means midnight UTC, so the same URL gives the same result on any server.
-    private static DateTimeOffset? ToMidnightUtc(DateOnly? date) =>
-        date.HasValue ? new DateTimeOffset(date.Value, TimeOnly.MinValue, TimeSpan.Zero) : null;
+    private static DateTimeOffset? ToMidnightUtc(DateOnly? date)
+    {
+        if (date is null)
+        {
+            return null;
+        }
+
+        return new DateTimeOffset(date.Value, TimeOnly.MinValue, TimeSpan.Zero);
+    }
 }

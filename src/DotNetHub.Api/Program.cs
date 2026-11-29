@@ -39,13 +39,13 @@ builder.Services.ConfigureHttpClientDefaults(http =>
 });
 
 builder.Services.AddHttpClient<NuGetProvider>();
-builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<NuGetProvider>());
+builder.Services.AddTransient<ISearchProvider>(serviceProvider => serviceProvider.GetRequiredService<NuGetProvider>());
 
 builder.Services.AddHttpClient<GitHubProvider>();
-builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<GitHubProvider>());
+builder.Services.AddTransient<ISearchProvider>(serviceProvider => serviceProvider.GetRequiredService<GitHubProvider>());
 
 builder.Services.AddHttpClient<StackExchangeProvider>();
-builder.Services.AddTransient<ISearchProvider>(sp => sp.GetRequiredService<StackExchangeProvider>());
+builder.Services.AddTransient<ISearchProvider>(serviceProvider => serviceProvider.GetRequiredService<StackExchangeProvider>());
 
 builder.Services.AddScoped<SearchAggregator>();
 

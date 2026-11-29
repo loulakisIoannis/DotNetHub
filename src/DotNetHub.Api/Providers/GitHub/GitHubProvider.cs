@@ -11,7 +11,7 @@ public sealed class GitHubProvider : ISearchProvider
     private const string ApiVersion = "2026-03-10";
     private const string MediaType = "application/vnd.github+json";
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
@@ -61,16 +61,19 @@ public sealed class GitHubProvider : ISearchProvider
             .ToList();
     }
 
-    private static SearchItem ToSearchItem(GitHubRepository repository, int rank) => new()
+    private static SearchItem ToSearchItem(GitHubRepository repository, int rank)
     {
-        Source = SourceName,
-        Rank = rank,
-        Title = repository.FullName,
-        Description = string.IsNullOrWhiteSpace(repository.Description) ? null : repository.Description,
-        Url = repository.HtmlUrl,
-        Author = repository.Owner?.Login,
-        LastActivityAt = repository.PushedAt,
-        Popularity = new Popularity("stars", repository.StargazersCount),
-        Tags = repository.Topics ?? [],
-    };
+        return new SearchItem
+        {
+            Source = SourceName,
+            Rank = rank,
+            Title = repository.FullName,
+            Description = string.IsNullOrWhiteSpace(repository.Description) ? null : repository.Description,
+            Url = repository.HtmlUrl,
+            Author = repository.Owner?.Login,
+            LastActivityAt = repository.PushedAt,
+            Popularity = new Popularity("stars", repository.StargazersCount),
+            Tags = repository.Topics ?? Array.Empty<string>(),
+        };
+    }
 }

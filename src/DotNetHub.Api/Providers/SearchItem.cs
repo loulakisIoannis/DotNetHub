@@ -19,5 +19,5 @@ public sealed record SearchItem
 
     public required Popularity Popularity { get; init; }
 
-    public IReadOnlyList<string> Tags { get; init; } = [];
+    public IReadOnlyList<string> Tags { get; init; } = Array.Empty<string>();
 }

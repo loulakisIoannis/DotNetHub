@@ -2,18 +2,30 @@ using DotNetHub.Api.Providers;
 
 namespace DotNetHub.Api.Aggregation;
 
-public sealed class SearchAggregator(IEnumerable<ISearchProvider> providers, ILogger<SearchAggregator> logger)
+public sealed class SearchAggregator
 {
-    public IEnumerable<string> SourceNames => providers.Select(p => p.Name);
+    private readonly IEnumerable<ISearchProvider> _providers;
+    private readonly ILogger<SearchAggregator> _logger;
+
+    public SearchAggregator(IEnumerable<ISearchProvider> providers, ILogger<SearchAggregator> logger)
+    {
+        _providers = providers;
+        _logger = logger;
+    }
+
+    public IEnumerable<string> SourceNames => _providers.Select(provider => provider.Name);
 
     // Null or empty sources = all providers. Results keep the provider registration order.
     public async Task<IReadOnlyList<SourceResult>> SearchAsync(string query, IReadOnlyCollection<string>? sources, CancellationToken cancellationToken)
     {
-        var selected = sources is { Count: > 0 }
-            ? providers.Where(p => sources.Contains(p.Name, StringComparer.OrdinalIgnoreCase))
-            : providers;
+        IEnumerable<ISearchProvider> selected = _providers;
+        if (sources is not null && sources.Count > 0)
+        {
+            selected = _providers.Where(provider => sources.Contains(provider.Name, StringComparer.OrdinalIgnoreCase));
+        }
 
-        return await Task.WhenAll(selected.Select(p => SearchSourceAsync(p, query, cancellationToken)));
+        var tasks = selected.Select(provider => SearchSourceAsync(provider, query, cancellationToken));
+        return await Task.WhenAll(tasks);
     }
 
     private async Task<SourceResult> SearchSourceAsync(ISearchProvider provider, string query, CancellationToken cancellationToken)
@@ -29,8 +41,8 @@ public sealed class SearchAggregator(IEnumerable<ISearchProvider> providers, ILo
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Source {Source} failed for query {Query}", provider.Name, query);
-            return new SourceResult(provider.Name, SourceStatus.Failed, []);
+            _logger.LogWarning(ex, "Source {Source} failed for query {Query}", provider.Name, query);
+            return new SourceResult(provider.Name, SourceStatus.Failed, Array.Empty<SearchItem>());
         }
     }
 }

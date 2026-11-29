@@ -10,7 +10,7 @@ public sealed class StackExchangeProvider : ISearchProvider
 
     private const string ApiVersion = "2.3";
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
@@ -52,15 +52,18 @@ public sealed class StackExchangeProvider : ISearchProvider
     }
 
     // Stack Exchange HTML-encodes text fields (e.g. &#39;), so decode them; dates are Unix seconds.
-    private static SearchItem ToSearchItem(StackExchangeQuestion question, int rank) => new()
+    private static SearchItem ToSearchItem(StackExchangeQuestion question, int rank)
     {
-        Source = SourceName,
-        Rank = rank,
-        Title = WebUtility.HtmlDecode(question.Title),
-        Url = question.Link,
-        Author = question.Owner?.DisplayName is { } displayName ? WebUtility.HtmlDecode(displayName) : null,
-        LastActivityAt = DateTimeOffset.FromUnixTimeSeconds(question.LastActivityDate),
-        Popularity = new Popularity("votes", question.Score),
-        Tags = question.Tags ?? [],
-    };
+        return new SearchItem
+        {
+            Source = SourceName,
+            Rank = rank,
+            Title = WebUtility.HtmlDecode(question.Title),
+            Url = question.Link,
+            Author = WebUtility.HtmlDecode(question.Owner?.DisplayName),
+            LastActivityAt = DateTimeOffset.FromUnixTimeSeconds(question.LastActivityDate),
+            Popularity = new Popularity("votes", question.Score),
+            Tags = question.Tags ?? Array.Empty<string>(),
+        };
+    }
 }
