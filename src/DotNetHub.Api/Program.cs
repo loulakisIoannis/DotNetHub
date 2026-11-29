@@ -12,21 +12,6 @@ builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
-builder.Services.AddOptions<NuGetOptions>()
-    .BindConfiguration(NuGetOptions.SectionName)
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-
-builder.Services.AddOptions<GitHubOptions>()
-    .BindConfiguration(GitHubOptions.SectionName)
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-
-builder.Services.AddOptions<StackExchangeOptions>()
-    .BindConfiguration(StackExchangeOptions.SectionName)
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-
 const string UserAgent = "DotNetHub/1.0";
 
 builder.Services.ConfigureHttpClientDefaults(http =>
@@ -38,14 +23,9 @@ builder.Services.ConfigureHttpClientDefaults(http =>
     });
 });
 
-builder.Services.AddHttpClient<NuGetProvider>();
-builder.Services.AddTransient<ISearchProvider>(serviceProvider => serviceProvider.GetRequiredService<NuGetProvider>());
-
-builder.Services.AddHttpClient<GitHubProvider>();
-builder.Services.AddTransient<ISearchProvider>(serviceProvider => serviceProvider.GetRequiredService<GitHubProvider>());
-
-builder.Services.AddHttpClient<StackExchangeProvider>();
-builder.Services.AddTransient<ISearchProvider>(serviceProvider => serviceProvider.GetRequiredService<StackExchangeProvider>());
+builder.Services.AddSearchProvider<NuGetProvider, NuGetOptions>(NuGetOptions.SectionName);
+builder.Services.AddSearchProvider<GitHubProvider, GitHubOptions>(GitHubOptions.SectionName);
+builder.Services.AddSearchProvider<StackExchangeProvider, StackExchangeOptions>(StackExchangeOptions.SectionName);
 
 builder.Services.AddScoped<SearchAggregator>();
 
