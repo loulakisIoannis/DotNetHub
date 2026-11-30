@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetHub.Api.Statistics;
 
+[Authorize]
 [ApiController]
 [Route("api/stats")]
 public sealed class StatisticsController : ControllerBase
@@ -15,6 +17,7 @@ public sealed class StatisticsController : ControllerBase
 
     [HttpGet]
     [ProducesResponseType(typeof(StatisticsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public ActionResult<StatisticsResponse> GetStatistics()
     {

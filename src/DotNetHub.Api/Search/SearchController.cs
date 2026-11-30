@@ -1,8 +1,10 @@
 using DotNetHub.Api.Aggregation;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetHub.Api.Search;
 
+[Authorize]
 [ApiController]
 [Route("api/search")]
 public sealed class SearchController : ControllerBase
@@ -17,6 +19,7 @@ public sealed class SearchController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(SearchResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<SearchResponse>> Search([FromQuery] SearchRequest request, CancellationToken cancellationToken)
     {

@@ -1,43 +1,55 @@
 # Requests to the DotNetHub API. Start the app with the http profile first.
+# Get a token with: dotnet user-jwts create --project src/DotNetHub.Api --output token
 
 @baseUrl = http://localhost:5079
+@token = paste-the-token-here
 
 ### Search - defaults (all sources, relevance, page 1, 20 items)
 GET {{baseUrl}}/api/search?query=redis
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### Search - only NuGet and GitHub
 GET {{baseUrl}}/api/search?query=redis&sources=nuget&sources=github
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### Search - sorted by popularity
 GET {{baseUrl}}/api/search?query=redis&sort=popularity&pageSize=5
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### Search - newest, active since a date
 GET {{baseUrl}}/api/search?query=redis&sort=newest&since=2026-01-01
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### Search - second page
 GET {{baseUrl}}/api/search?query=redis&page=2&pageSize=10
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### 400 - empty query
 GET {{baseUrl}}/api/search?query=
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### 400 - page size out of range
 GET {{baseUrl}}/api/search?query=redis&pageSize=51
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### 400 - unknown source (the response lists the valid ones)
 GET {{baseUrl}}/api/search?query=redis&sources=githbu
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### 400 - unknown sort
 GET {{baseUrl}}/api/search?query=redis&sort=oldest
 Accept: application/json
+Authorization: Bearer {{token}}
 
 ### Statistics - per API totals and performance buckets
 GET {{baseUrl}}/api/stats
 Accept: application/json
+Authorization: Bearer {{token}}
