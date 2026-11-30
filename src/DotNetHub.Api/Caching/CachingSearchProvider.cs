@@ -1,7 +1,8 @@
+using DotNetHub.Api.Providers;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
 
-namespace DotNetHub.Api.Providers;
+namespace DotNetHub.Api.Caching;
 
 // Caches a provider's results per query. Only successful results are stored:
 // when the provider throws, nothing is cached and the next request calls it again.

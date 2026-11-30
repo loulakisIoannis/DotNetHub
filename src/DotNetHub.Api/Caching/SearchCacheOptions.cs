@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace DotNetHub.Api.Providers;
+namespace DotNetHub.Api.Caching;
 
 public sealed class SearchCacheOptions
 {

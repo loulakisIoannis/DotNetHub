@@ -1,4 +1,5 @@
 using DotNetHub.Api.Aggregation;
+using DotNetHub.Api.Caching;
 using DotNetHub.Api.Providers;
 using DotNetHub.Api.Providers.GitHub;
 using DotNetHub.Api.Providers.NuGet;

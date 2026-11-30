@@ -1,10 +1,11 @@
+using DotNetHub.Api.Caching;
 using DotNetHub.Api.Providers;
 using DotNetHub.Api.Tests.Fakes;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace DotNetHub.Api.Tests.Providers;
+namespace DotNetHub.Api.Tests.Caching;
 
 public class CachingSearchProviderTests
 {

@@ -1,3 +1,4 @@
+using DotNetHub.Api.Caching;
 using DotNetHub.Api.Statistics;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
