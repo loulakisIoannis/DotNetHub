@@ -3,6 +3,7 @@ using DotNetHub.Api.Providers;
 using DotNetHub.Api.Providers.GitHub;
 using DotNetHub.Api.Providers.NuGet;
 using DotNetHub.Api.Providers.StackExchange;
+using DotNetHub.Api.Statistics;
 using System.Net;
 using System.Text.Json.Serialization;
 
@@ -31,9 +32,16 @@ builder.Services.AddOptions<SearchCacheOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
-builder.Services.AddSearchProvider<NuGetProvider, NuGetOptions>(NuGetOptions.SectionName);
-builder.Services.AddSearchProvider<GitHubProvider, GitHubOptions>(GitHubOptions.SectionName);
-builder.Services.AddSearchProvider<StackExchangeProvider, StackExchangeOptions>(StackExchangeOptions.SectionName);
+builder.Services.AddSingleton<RequestStatisticsStore>();
+builder.Services.AddOptions<StatisticsOptions>()
+    .BindConfiguration(StatisticsOptions.SectionName)
+    .ValidateDataAnnotations()
+    .Validate(options => options.FastThreshold < options.SlowThreshold, "Statistics:FastThreshold must be lower than Statistics:SlowThreshold.")
+    .ValidateOnStart();
+
+builder.Services.AddSearchProvider<NuGetProvider, NuGetOptions>(NuGetOptions.SectionName, NuGetProvider.SourceName);
+builder.Services.AddSearchProvider<GitHubProvider, GitHubOptions>(GitHubOptions.SectionName, GitHubProvider.SourceName);
+builder.Services.AddSearchProvider<StackExchangeProvider, StackExchangeOptions>(StackExchangeOptions.SectionName, StackExchangeProvider.SourceName);
 
 builder.Services.AddScoped<SearchAggregator>();
 
