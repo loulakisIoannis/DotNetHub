@@ -38,7 +38,7 @@ public sealed class GitHubProvider : ISearchProvider
 
     public string Name => SourceName;
 
-    public async Task<IReadOnlyList<SearchItem>> SearchAsync(string query, CancellationToken cancellationToken)
+    public async Task<ProviderResult> SearchAsync(string query, CancellationToken cancellationToken)
     {
         var q = Uri.EscapeDataString($"{query} {_options.ScopeQualifier}");
         var url = $"search/repositories?q={q}&per_page={_options.FetchSize}";
@@ -56,9 +56,10 @@ public sealed class GitHubProvider : ISearchProvider
             _logger.LogWarning("GitHub returned incomplete results for query {Query}.", query);
         }
 
-        return response.Items
+        var items = response.Items
             .Select((repository, index) => ToSearchItem(repository, rank: index + 1))
             .ToList();
+        return new ProviderResult { Items = items };
     }
 
     private static SearchItem ToSearchItem(GitHubRepository repository, int rank)

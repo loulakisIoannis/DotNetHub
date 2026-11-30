@@ -81,11 +81,11 @@ public class SearchProviderRegistrationTests
 
         public string Name => SourceName;
 
-        public async Task<IReadOnlyList<SearchItem>> SearchAsync(string query, CancellationToken cancellationToken)
+        public async Task<ProviderResult> SearchAsync(string query, CancellationToken cancellationToken)
         {
             using (var response = await _httpClient.GetAsync("https://upstream.test/search", cancellationToken))
             {
-                return new List<SearchItem>();
+                return new ProviderResult { Items = new List<SearchItem>() };
             }
         }
     }

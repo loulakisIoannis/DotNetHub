@@ -37,7 +37,8 @@ public class NuGetProviderTests
         var provider = CreateProvider(new FakeHttpMessageHandler(HttpStatusCode.OK, json));
 
         // Act
-        var items = await provider.SearchAsync("redis", CancellationToken.None);
+        var result = await provider.SearchAsync("redis", CancellationToken.None);
+        var items = result.Items;
 
         // Assert
         Assert.Equal(2, items.Count);
@@ -86,7 +87,8 @@ public class NuGetProviderTests
         var provider = CreateProvider(new FakeHttpMessageHandler(HttpStatusCode.OK, EmptyResponse));
 
         // Act
-        var items = await provider.SearchAsync("nothing-matches", CancellationToken.None);
+        var result = await provider.SearchAsync("nothing-matches", CancellationToken.None);
+        var items = result.Items;
 
         // Assert
         Assert.Empty(items);

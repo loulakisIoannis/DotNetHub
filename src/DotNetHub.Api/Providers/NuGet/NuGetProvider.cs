@@ -22,7 +22,7 @@ public sealed class NuGetProvider : ISearchProvider
 
     public string Name => SourceName;
 
-    public async Task<IReadOnlyList<SearchItem>> SearchAsync(string query, CancellationToken cancellationToken)
+    public async Task<ProviderResult> SearchAsync(string query, CancellationToken cancellationToken)
     {
         var url = $"{_options.SearchUrl}?q={Uri.EscapeDataString(query)}&take={_options.FetchSize}"
             + $"&prerelease={IncludePrerelease}&semVerLevel={SemVerLevel}";
@@ -34,9 +34,10 @@ public sealed class NuGetProvider : ISearchProvider
             throw new InvalidOperationException("NuGet returned an empty or invalid search response.");
         }
 
-        return response.Data
+        var items = response.Data
             .Select((package, index) => ToSearchItem(package, rank: index + 1))
             .ToList();
+        return new ProviderResult { Items = items };
     }
 
     private static SearchItem ToSearchItem(NuGetPackage package, int rank)

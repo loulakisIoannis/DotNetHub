@@ -4,4 +4,5 @@ public enum SourceStatus
 {
     Success,
     Failed,
+    Stale,
 }

@@ -22,7 +22,7 @@ public class CachingSearchProviderTests
 
         // Assert
         Assert.Equal(1, inner.CallCount);
-        Assert.Equal("GitHub item 1", Assert.Single(second).Title);
+        Assert.Equal("GitHub item 1", Assert.Single(second.Items).Title);
     }
 
     [Fact]
@@ -57,8 +57,8 @@ public class CachingSearchProviderTests
         // Assert
         Assert.Equal(1, nugetInner.CallCount);
         Assert.Equal(1, githubInner.CallCount);
-        Assert.Equal("NuGet", Assert.Single(nugetResult).Source);
-        Assert.Equal("GitHub", Assert.Single(githubResult).Source);
+        Assert.Equal("NuGet", Assert.Single(nugetResult.Items).Source);
+        Assert.Equal("GitHub", Assert.Single(githubResult.Items).Source);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public class CachingSearchProviderTests
 
         // Assert
         Assert.Equal(1, inner.CallCount);
-        Assert.Empty(second);
+        Assert.Empty(second.Items);
     }
 
     [Fact]
@@ -112,7 +112,39 @@ public class CachingSearchProviderTests
 
         // Assert
         Assert.Equal(1, inner.CallCount);
-        Assert.All(results, result => Assert.Equal("GitHub item 1", Assert.Single(result).Title));
+        Assert.All(results, result => Assert.Equal("GitHub item 1", Assert.Single(result.Items).Title));
+    }
+
+    [Fact]
+    public async Task SearchAsync_ProviderFailsAfterEarlierSuccess_ReturnsLastGoodItemsAsStale()
+    {
+        // Arrange: succeeds once, then fails.
+        var calls = 0;
+        var inner = new FakeSearchProvider("GitHub", cancellationToken =>
+        {
+            calls++;
+            if (calls == 1)
+            {
+                IReadOnlyList<SearchItem> items = new[] { Item("GitHub", 1) };
+                return Task.FromResult(items);
+            }
+
+            return Task.FromException<IReadOnlyList<SearchItem>>(new HttpRequestException("boom"));
+        });
+        var cache = CreateCache();
+        var provider = CreateCachingProvider(inner, cache);
+        await provider.SearchAsync("redis", CancellationToken.None);
+
+        // Simulates the normal entry expiring while the last good copy is still kept.
+        await cache.RemoveAsync("search:GitHub:redis");
+
+        // Act
+        var result = await provider.SearchAsync("Redis", CancellationToken.None);
+
+        // Assert
+        Assert.Equal(2, inner.CallCount);
+        Assert.True(result.IsStale);
+        Assert.Equal("GitHub item 1", Assert.Single(result.Items).Title);
     }
 
     // Each test gets its own cache, so entries never leak between tests.
@@ -126,7 +158,11 @@ public class CachingSearchProviderTests
 
     private static CachingSearchProvider CreateCachingProvider(ISearchProvider inner, HybridCache cache)
     {
-        var options = Options.Create(new SearchCacheOptions { Expiration = TimeSpan.FromMinutes(5) });
+        var options = Options.Create(new SearchCacheOptions
+        {
+            Expiration = TimeSpan.FromMinutes(5),
+            StaleExpiration = TimeSpan.FromHours(12),
+        });
         return new CachingSearchProvider(inner, cache, options);
     }
 

@@ -28,7 +28,7 @@ public sealed class StackExchangeProvider : ISearchProvider
 
     public string Name => SourceName;
 
-    public async Task<IReadOnlyList<SearchItem>> SearchAsync(string query, CancellationToken cancellationToken)
+    public async Task<ProviderResult> SearchAsync(string query, CancellationToken cancellationToken)
     {
         var url = $"{ApiVersion}/search/advanced?q={Uri.EscapeDataString(query)}"
             + $"&tagged={Uri.EscapeDataString(_options.Tag)}&site={Uri.EscapeDataString(_options.Site)}"
@@ -46,9 +46,10 @@ public sealed class StackExchangeProvider : ISearchProvider
             throw new InvalidOperationException("Stack Exchange returned an empty or invalid search response.");
         }
 
-        return response.Items
+        var items = response.Items
             .Select((question, index) => ToSearchItem(question, rank: index + 1))
             .ToList();
+        return new ProviderResult { Items = items };
     }
 
     // Stack Exchange HTML-encodes text fields (e.g. &#39;), so decode them; dates are Unix seconds.

@@ -32,12 +32,19 @@ public sealed class SearchAggregator
     {
         try
         {
-            var items = await provider.SearchAsync(query, cancellationToken);
+            var result = await provider.SearchAsync(query, cancellationToken);
+            var status = SourceStatus.Success;
+            if (result.IsStale)
+            {
+                _logger.LogWarning("Source {Source} failed for query {Query}; returning stale results", provider.Name, query);
+                status = SourceStatus.Stale;
+            }
+
             return new SourceResult
             {
                 Source = provider.Name,
-                Status = SourceStatus.Success,
-                Items = items,
+                Status = status,
+                Items = result.Items,
             };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

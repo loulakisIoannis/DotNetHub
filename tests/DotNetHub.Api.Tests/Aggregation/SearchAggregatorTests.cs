@@ -157,6 +157,24 @@ public class SearchAggregatorTests
         Assert.All(results, result => Assert.Equal(SourceStatus.Success, result.Status));
     }
 
+    [Fact]
+    public async Task SearchAsync_ProviderReturnsStaleResults_MarksItStaleWithItems()
+    {
+        // Arrange
+        var aggregator = CreateAggregator(
+            FakeSearchProvider.Returning("NuGet", Item("NuGet", 1)),
+            FakeSearchProvider.ReturningStale("GitHub", Item("GitHub", 1)));
+
+        // Act
+        var results = await aggregator.SearchAsync("redis", sources: null, CancellationToken.None);
+
+        // Assert
+        var github = results[1];
+        Assert.Equal(SourceStatus.Stale, github.Status);
+        Assert.Equal("GitHub item 1", Assert.Single(github.Items).Title);
+        Assert.Equal(SourceStatus.Success, results[0].Status);
+    }
+
     private static SearchAggregator CreateAggregator(params ISearchProvider[] providers)
     {
         return new SearchAggregator(providers, NullLogger<SearchAggregator>.Instance);
