@@ -25,6 +25,12 @@ builder.Services.ConfigureHttpClientDefaults(http =>
     });
 });
 
+builder.Services.AddHybridCache();
+builder.Services.AddOptions<SearchCacheOptions>()
+    .BindConfiguration(SearchCacheOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
 builder.Services.AddSearchProvider<NuGetProvider, NuGetOptions>(NuGetOptions.SectionName);
 builder.Services.AddSearchProvider<GitHubProvider, GitHubOptions>(GitHubOptions.SectionName);
 builder.Services.AddSearchProvider<StackExchangeProvider, StackExchangeOptions>(StackExchangeOptions.SectionName);

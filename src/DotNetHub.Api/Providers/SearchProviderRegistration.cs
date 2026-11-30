@@ -1,9 +1,12 @@
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Options;
+
 namespace DotNetHub.Api.Providers;
 
 public static class SearchProviderRegistration
 {
     // Everything a provider needs: validated options, a typed HttpClient with resilience,
-    // and registration as ISearchProvider so the aggregator picks it up.
+    // and registration as ISearchProvider (wrapped in the cache) so the aggregator picks it up.
     public static IHttpClientBuilder AddSearchProvider<TProvider, TOptions>(this IServiceCollection services, string sectionName)
         where TProvider : class, ISearchProvider
         where TOptions : class
@@ -13,11 +16,15 @@ public static class SearchProviderRegistration
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        // Registered by its own type so each provider gets its own named HttpClient;
-        // ISearchProvider then forwards to it.
         var httpClientBuilder = services.AddHttpClient<TProvider>();
         httpClientBuilder.AddSearchResilience();
-        services.AddTransient<ISearchProvider>(serviceProvider => serviceProvider.GetRequiredService<TProvider>());
+        services.AddTransient<ISearchProvider>(serviceProvider =>
+        {
+            var provider = serviceProvider.GetRequiredService<TProvider>();
+            var cache = serviceProvider.GetRequiredService<HybridCache>();
+            var cacheOptions = serviceProvider.GetRequiredService<IOptions<SearchCacheOptions>>();
+            return new CachingSearchProvider(provider, cache, cacheOptions);
+        });
 
         return httpClientBuilder;
     }
