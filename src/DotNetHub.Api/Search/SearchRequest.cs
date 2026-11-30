@@ -1,7 +1,8 @@
-using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using DotNetHub.Api.Aggregation;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace DotNetHub.Api.Search;
 
@@ -9,7 +10,7 @@ namespace DotNetHub.Api.Search;
 public sealed class SearchRequest
 {
     [FromQuery(Name = "query")]
-    [Required, StringLength(100)]
+    [BindRequired, Required, StringLength(100)]
     [Description("Search term, e.g. redis.")]
     public string Query { get; init; } = string.Empty;
 
