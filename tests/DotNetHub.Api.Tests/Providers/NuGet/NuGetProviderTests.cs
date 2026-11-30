@@ -8,6 +8,7 @@ namespace DotNetHub.Api.Tests.Providers.NuGet;
 public class NuGetProviderTests
 {
     private const string SearchUrl = "https://nuget.test/query";
+    private const string PackageBaseUrl = "https://packages.test/";
     private const string EmptyResponse = """{ "totalHits": 0, "data": [] }""";
 
     [Fact]
@@ -48,7 +49,7 @@ public class NuGetProviderTests
         Assert.Equal(1, first.Rank);
         Assert.Equal("StackExchange.Redis", first.Title);
         Assert.Equal("High performance Redis client", first.Description);
-        Assert.Equal("https://www.nuget.org/packages/StackExchange.Redis", first.Url);
+        Assert.Equal("https://packages.test/StackExchange.Redis", first.Url);
         Assert.Equal("Stack Exchange, Inc., marc.gravell", first.Author);
         Assert.Null(first.LastActivityAt);
         Assert.Equal("downloads", first.Popularity.Metric);
@@ -111,6 +112,7 @@ public class NuGetProviderTests
         var options = Options.Create(new NuGetOptions
         {
             SearchUrl = SearchUrl,
+            PackageBaseUrl = PackageBaseUrl,
             FetchSize = 20,
         });
         return new NuGetProvider(httpClient, options);

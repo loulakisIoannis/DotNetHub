@@ -11,6 +11,10 @@ public sealed class NuGetOptions
     [Required, Url]
     public string SearchUrl { get; init; } = string.Empty;
 
+    // Trailing slash required: the package id is appended directly.
+    [Required, Url]
+    public string PackageBaseUrl { get; init; } = string.Empty;
+
     [Range(1, 100)]
     public int FetchSize { get; init; }
 }
