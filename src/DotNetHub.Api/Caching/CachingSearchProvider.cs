@@ -53,7 +53,7 @@ public sealed class CachingSearchProvider : ISearchProvider
         async ValueTask<IReadOnlyList<SearchItem>> FetchFromProvider(CancellationToken factoryCancellationToken)
         {
             var result = await _inner.SearchAsync(query, factoryCancellationToken);
-            await _cache.SetAsync(staleKey, result.Items, _staleEntryOptions, cancellationToken: factoryCancellationToken);
+            await _cache.SetAsync(staleKey, result.Items, _staleEntryOptions, cancellationToken: CancellationToken.None);
             return result.Items;
         }
 
