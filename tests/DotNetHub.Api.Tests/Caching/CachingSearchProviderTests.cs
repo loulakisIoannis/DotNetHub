@@ -3,6 +3,8 @@ using DotNetHub.Api.Providers;
 using DotNetHub.Api.Tests.Fakes;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace DotNetHub.Api.Tests.Caching;
@@ -132,7 +134,8 @@ public class CachingSearchProviderTests
             return Task.FromException<IReadOnlyList<SearchItem>>(new HttpRequestException("boom"));
         });
         var cache = CreateCache();
-        var provider = CreateCachingProvider(inner, cache);
+        var logger = new FakeLogger<CachingSearchProvider>();
+        var provider = CreateCachingProvider(inner, cache, logger);
         await provider.SearchAsync("redis", CancellationToken.None);
 
         // Simulates the normal entry expiring while the last good copy is still kept.
@@ -145,6 +148,9 @@ public class CachingSearchProviderTests
         Assert.Equal(2, inner.CallCount);
         Assert.True(result.IsStale);
         Assert.Equal("GitHub item 1", Assert.Single(result.Items).Title);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.IsType<HttpRequestException>(entry.Exception);
     }
 
     // Each test gets its own cache, so entries never leak between tests.
@@ -156,14 +162,14 @@ public class CachingSearchProviderTests
         return serviceProvider.GetRequiredService<HybridCache>();
     }
 
-    private static CachingSearchProvider CreateCachingProvider(ISearchProvider inner, HybridCache cache)
+    private static CachingSearchProvider CreateCachingProvider(ISearchProvider inner, HybridCache cache, ILogger<CachingSearchProvider>? logger = null)
     {
         var options = Options.Create(new SearchCacheOptions
         {
             Expiration = TimeSpan.FromMinutes(5),
             StaleExpiration = TimeSpan.FromHours(12),
         });
-        return new CachingSearchProvider(inner, cache, options);
+        return new CachingSearchProvider(inner, cache, options, logger ?? NullLogger<CachingSearchProvider>.Instance);
     }
 
     private static SearchItem Item(string source, int rank)

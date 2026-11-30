@@ -20,11 +20,13 @@ public sealed class CachingSearchProvider : ISearchProvider
     private readonly HybridCache _cache;
     private readonly HybridCacheEntryOptions _entryOptions;
     private readonly HybridCacheEntryOptions _staleEntryOptions;
+    private readonly ILogger<CachingSearchProvider> _logger;
 
-    public CachingSearchProvider(ISearchProvider inner, HybridCache cache, IOptions<SearchCacheOptions> options)
+    public CachingSearchProvider(ISearchProvider inner, HybridCache cache, IOptions<SearchCacheOptions> options, ILogger<CachingSearchProvider> logger)
     {
         _inner = inner;
         _cache = cache;
+        _logger = logger;
         _entryOptions = new HybridCacheEntryOptions
         {
             Expiration = options.Value.Expiration,
@@ -64,7 +66,7 @@ public sealed class CachingSearchProvider : ISearchProvider
                 cancellationToken: cancellationToken);
             return new ProviderResult { Items = items };
         }
-        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             var staleItems = await TryGetStaleAsync(staleKey, cancellationToken);
             if (staleItems is null)
@@ -72,6 +74,8 @@ public sealed class CachingSearchProvider : ISearchProvider
                 throw;
             }
 
+            // Logged here because the exception ends here; the aggregator only sees the stale flag.
+            _logger.LogWarning(exception, "Source {Source} failed for query {Query}; returning stale results", Name, query);
             return new ProviderResult { Items = staleItems, IsStale = true };
         }
     }

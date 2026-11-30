@@ -32,7 +32,8 @@ public static class SearchProviderRegistration
             var provider = serviceProvider.GetRequiredService<TProvider>();
             var cache = serviceProvider.GetRequiredService<HybridCache>();
             var cacheOptions = serviceProvider.GetRequiredService<IOptions<SearchCacheOptions>>();
-            return new CachingSearchProvider(provider, cache, cacheOptions);
+            var logger = serviceProvider.GetRequiredService<ILogger<CachingSearchProvider>>();
+            return new CachingSearchProvider(provider, cache, cacheOptions, logger);
         });
 
         return httpClientBuilder;

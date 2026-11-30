@@ -23,6 +23,7 @@ public sealed class FakeLogger<T> : ILogger<T>
         {
             Level = logLevel,
             Message = formatter(state, exception),
+            Exception = exception,
         });
     }
 }

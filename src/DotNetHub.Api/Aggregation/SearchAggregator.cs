@@ -36,7 +36,6 @@ public sealed class SearchAggregator
             var status = SourceStatus.Success;
             if (result.IsStale)
             {
-                _logger.LogWarning("Source {Source} failed for query {Query}; returning stale results", provider.Name, query);
                 status = SourceStatus.Stale;
             }
 
