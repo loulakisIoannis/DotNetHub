@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using DotNetHub.Api.Aggregation;
 using Microsoft.AspNetCore.Mvc;
@@ -9,15 +10,19 @@ public sealed class SearchRequest
 {
     [FromQuery(Name = "query")]
     [Required, StringLength(100)]
+    [Description("Search term, e.g. redis.")]
     public string Query { get; init; } = string.Empty;
 
     [FromQuery(Name = "sources")]
+    [Description("Repeat to choose: sources=nuget&sources=github. Omit for all.")]
     public string[]? Sources { get; init; }
 
     [FromQuery(Name = "since")]
+    [Description("Only items active on or after this date (yyyy-MM-dd).")]
     public DateOnly? Since { get; init; }
 
     [FromQuery(Name = "sort")]
+    [Description("popularity ranks each source by its own metric (downloads, stars, votes).")]
     public SearchSort Sort { get; init; } = SearchSort.Relevance;
 
     // The cap keeps (Page - 1) * PageSize far from int overflow; results end long before page 1000.

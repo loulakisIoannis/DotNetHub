@@ -17,6 +17,7 @@ public sealed class SearchController : ControllerBase
     }
 
     [HttpGet]
+    [EndpointSummary("Search NuGet, GitHub and Stack Overflow in one call.")]
     [ProducesResponseType(typeof(SearchResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

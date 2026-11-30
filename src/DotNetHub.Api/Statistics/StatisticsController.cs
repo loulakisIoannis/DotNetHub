@@ -16,6 +16,7 @@ public sealed class StatisticsController : ControllerBase
     }
 
     [HttpGet]
+    [EndpointSummary("Request count and average response time per external API.")]
     [ProducesResponseType(typeof(StatisticsResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
