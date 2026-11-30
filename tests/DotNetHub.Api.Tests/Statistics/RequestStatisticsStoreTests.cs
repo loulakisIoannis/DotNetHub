@@ -95,6 +95,29 @@ public class RequestStatisticsStoreTests
             snapshot.Select(statistics => statistics.Name));
     }
 
+    [Fact]
+    public void GetTotals_ReturnsExactCountAndDurationPerApi()
+    {
+        // Arrange
+        var store = CreateStore();
+        store.Record("GitHub", TimeSpan.FromMilliseconds(250));
+        store.Record("GitHub", TimeSpan.FromMilliseconds(450));
+        store.Record("GitHub", TimeSpan.FromMilliseconds(1200));
+        store.Record("NuGet", TimeSpan.FromMilliseconds(100));
+
+        // Act
+        var totals = store.GetTotals();
+
+        // Assert
+        Assert.Equal(2, totals.Count);
+        var gitHub = totals.Single(api => api.Name == "GitHub");
+        Assert.Equal(3, gitHub.RequestCount);
+        Assert.Equal(TimeSpan.FromMilliseconds(1900), gitHub.TotalDuration);
+        var nuGet = totals.Single(api => api.Name == "NuGet");
+        Assert.Equal(1, nuGet.RequestCount);
+        Assert.Equal(TimeSpan.FromMilliseconds(100), nuGet.TotalDuration);
+    }
+
     // Many threads write to the same API, and so through the same lock, at the same time.
     // Without the lock, parallel count++ loses updates and this test fails.
     [Fact]

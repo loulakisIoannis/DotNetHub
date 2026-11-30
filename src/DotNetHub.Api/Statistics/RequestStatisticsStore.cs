@@ -30,6 +30,15 @@ public sealed class RequestStatisticsStore
             .ToList();
     }
 
+    // Exact sums for comparing readings over time. Rebuilding them from the snapshot's
+    // rounded averages would multiply the rounding error by the request count.
+    public IReadOnlyList<ApiTotals> GetTotals()
+    {
+        return _apis
+            .Select(entry => entry.Value.ToTotals(entry.Key))
+            .ToList();
+    }
+
     private PerformanceBucket Classify(TimeSpan duration)
     {
         if (duration < _fastThreshold)
@@ -106,6 +115,28 @@ public sealed class RequestStatisticsStore
                 TotalRequests = totalRequests,
                 AverageResponseTimeMs = AverageMilliseconds(totalDuration, totalRequests),
                 Buckets = buckets,
+            };
+        }
+
+        public ApiTotals ToTotals(string apiName)
+        {
+            long requestCount = 0;
+            var totalDuration = TimeSpan.Zero;
+
+            lock (_sync)
+            {
+                foreach (var totals in _buckets.Values)
+                {
+                    requestCount += totals.RequestCount;
+                    totalDuration += totals.TotalDuration;
+                }
+            }
+
+            return new ApiTotals
+            {
+                Name = apiName,
+                RequestCount = requestCount,
+                TotalDuration = totalDuration,
             };
         }
     }
